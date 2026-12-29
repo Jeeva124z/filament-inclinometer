@@ -165,9 +165,12 @@
     const barX = CONFIG.STAGE_W * 0.5 - barW / 2;
     const barY = 556;
 
-    // Left / Right tungsten inclinometer dials
+    // Left / Right tungsten inclinometer dials (+ center 3rd node in Sector 02+)
     drawDial(ctx, 92, 130, 38, 'INCL-L', measuredAngle + state.netTorque * 0.08, '#38bdf8', state.tipping, state.plumbAngle);
     drawDial(ctx, 908, 130, 38, 'INCL-R', measuredAngle - state.netTorque * 0.08, '#fbbf24', state.tipping, state.plumbAngle);
+    if (state.envIndex >= 1) {
+      drawDial(ctx, CONFIG.STAGE_W * 0.5, 130, 30, 'INCL-C', measuredAngle, '#a78bfa', state.tipping, state.plumbAngle);
+    }
 
     // Real-time stability meter bar
     ctx.save();

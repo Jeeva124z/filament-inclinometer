@@ -332,7 +332,35 @@
       drawGear(ctx, 82, 540, 42, 10, t * env.gearSpeed, 'rgba(30,41,59,0.7)', 'rgba(148,163,184,0.28)');
       drawGear(ctx, 918, 540, 42, 10, -t * env.gearSpeed, 'rgba(30,41,59,0.7)', 'rgba(148,163,184,0.28)');
     } else if (env.id === 1) {
-      // SECTOR 02: Conveyor Foundry — quad anodes, counter-running conveyors, pistons, twin gears
+      // SECTOR 02: Conveyor Foundry — 6 split-lane switchbacks, quad anodes, counter-running conveyors
+      const splitPts = [
+        [
+          { x: 35, y: 175 },
+          { x: 190, y: 225 },
+          { x: 55, y: 275 },
+          { x: 205, y: 325 },
+          { x: 50, y: 375 },
+          { x: 195, y: 425 },
+          { x: 45, y: 475 },
+        ],
+      ];
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      splitPts.forEach((pts) => {
+        for (const offset of [-6, 6]) {
+          ctx.strokeStyle = offset < 0 ? 'rgba(245, 158, 11, 0.25)' : 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y + offset) : ctx.lineTo(p.x, p.y + offset)));
+          ctx.stroke();
+          ctx.beginPath();
+          pts.forEach((p, i) => (i === 0 ? ctx.moveTo(CONFIG.STAGE_W - p.x, p.y + offset) : ctx.lineTo(CONFIG.STAGE_W - p.x, p.y + offset)));
+          ctx.stroke();
+        }
+      });
+      ctx.restore();
+
       drawGlassAnode(ctx, 105, 250, 38, 170, t, env.accent, env.warm, 2);
       drawGlassAnode(ctx, 210, 280, 30, 130, t + 0.8, env.warm, env.accent, 2);
       drawGlassAnode(ctx, 790, 280, 30, 130, t + 1.6, env.warm, env.accent, 2);
