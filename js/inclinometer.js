@@ -47,10 +47,17 @@
       state.tipTimer = Math.max(0, state.tipTimer - dt * 1.35);
     }
 
+    // Loose plumb-bob drift in higher sectors requiring periodic recalibration (C)
+    if (state.mode === 'playing' && state.envIndex >= 1) {
+      const drift = Math.sin(state.envTime * 0.9) * 0.014 * state.envIndex * dt;
+      state.calibrationOffset = Math.max(-0.22, Math.min(0.22, state.calibrationOffset + drift));
+    }
+
     // True gravity-based pendulum plumb-bob physics: alpha = -(g/L)*sin(theta - eq) - d*omega
     const gOverL = 26;
+    const looseness = state.envIndex >= 1 ? 2.4 : 3.6;
     const eq = -state.angle + Math.max(-0.24, Math.min(0.24, torque * 0.09));
-    const bobAccel = -gOverL * Math.sin(state.plumbAngle - eq) - 3.6 * state.plumbVel;
+    const bobAccel = -gOverL * Math.sin(state.plumbAngle - eq) - looseness * state.plumbVel;
     state.plumbVel = Math.max(-6, Math.min(6, state.plumbVel + bobAccel * dt));
     state.plumbAngle = Math.max(-1.05, Math.min(1.05, state.plumbAngle + state.plumbVel * dt));
 

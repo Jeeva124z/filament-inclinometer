@@ -380,6 +380,23 @@
         }
       }
 
+      // Unstable platform oscillation & intermittent pressure pulses in higher sectors
+      if (s.mode === 'playing' && s.envIndex >= 1) {
+        const wobble = Math.sin(s.elapsed * 2.4) * 0.08 * s.envIndex;
+        s.angularVel += wobble * dt;
+
+        // Intermittent pressure pulse every ~7s
+        const pulseCycle = s.elapsed % 7;
+        if (pulseCycle > 5.8 && pulseCycle < 6.05 && (!s.lastPulseSec || Math.floor(s.elapsed) !== s.lastPulseSec)) {
+          s.lastPulseSec = Math.floor(s.elapsed);
+          const dir = Math.random() > 0.5 ? 1 : -1;
+          s.angularVel += dir * 0.65;
+          s.shake = Math.min(10, s.shake + 5);
+          this.addPopup(CONFIG.STAGE_W * 0.5, 132, 'PRESSURE PULSE!', '#fb7185');
+          this.assets.playMiss(s.muted);
+        }
+      }
+
       // Tilt dynamics
       const input = (s.keys.right ? 1 : 0) - (s.keys.left ? 1 : 0);
       if (input !== 0) {
