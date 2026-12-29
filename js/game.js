@@ -11,7 +11,14 @@
     scoreVal: document.getElementById('scoreVal'),
     bestVal: document.getElementById('bestVal'),
     comboVal: document.getElementById('comboVal'),
+    timerVal: document.getElementById('timerVal'),
     angleVal: document.getElementById('angleVal'),
+    stabVal: document.getElementById('stabVal'),
+    tempVal: document.getElementById('tempVal'),
+    loadVal: document.getElementById('loadVal'),
+    rateVal: document.getElementById('rateVal'),
+    warnPill: document.getElementById('warnPill'),
+    warnText: document.getElementById('warnText'),
     livesWrap: document.getElementById('livesWrap'),
     muteBtn: document.getElementById('muteBtn'),
     pauseBtn: document.getElementById('pauseBtn'),
@@ -93,6 +100,32 @@
       dom.comboVal.textContent = `x${s.combo}`;
       const deg = (s.angle * 180) / Math.PI;
       dom.angleVal.textContent = `${deg > 0.05 ? '+' : ''}${deg.toFixed(1)}°`;
+
+      // Timer (MM:SS)
+      const totalSec = Math.floor(s.elapsed);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      if (dom.timerVal) dom.timerVal.textContent = `${mins}:${secs}`;
+
+      // Stability, anode temperature, load & throughput
+      if (dom.stabVal) dom.stabVal.textContent = `${Math.round(s.stability * 100)}%`;
+      if (dom.tempVal) {
+        const temp = Math.round(280 + s.envIndex * 95 + s.orbs.length * 14 + (s.tipping ? 65 : 0));
+        dom.tempVal.textContent = `${temp}°C`;
+      }
+      if (dom.loadVal) dom.loadVal.textContent = `${s.orbs.length}/${CONFIG.MAX_ORBS}`;
+      if (dom.rateVal && Filament.Chutes && s.chutes) {
+        dom.rateVal.textContent = `${Filament.Chutes.getThroughput(s)}/m`;
+      }
+
+      // Live obstacle warning indicator
+      if (dom.warnPill && dom.warnText && s.obstacles) {
+        const alertOb = s.obstacles.find((o) => o.status === 'warning' || o.status === 'active');
+        dom.warnPill.classList.toggle('hidden', !alertOb);
+        if (alertOb) {
+          dom.warnText.textContent = `${alertOb.type.toUpperCase()} ${alertOb.status === 'warning' ? '!' : 'ON'}`;
+        }
+      }
 
       const dots = dom.livesWrap.querySelectorAll('.life-dot');
       dots.forEach((dot, i) => {
@@ -664,6 +697,18 @@
       dom.restartFromPauseBtn.addEventListener('click', () => this.startGame());
       dom.pauseBtn.addEventListener('click', () => this.togglePause());
       dom.muteBtn.addEventListener('click', () => this.toggleMute());
+
+      // Level / sector navigation buttons in Pause overlay
+      document.querySelectorAll('.lvl-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const envIdx = Number(btn.dataset.env || 0);
+          s.envIndex = Math.max(0, Math.min(2, envIdx));
+          s.envManualLock = true;
+          if (Filament.Obstacles) s.obstacles = Filament.Obstacles.createWaveForEnv(s.envIndex);
+          if (Filament.Chutes) Filament.Chutes.resetForLevel(s, s.envIndex + 1);
+          this.togglePause();
+        });
+      });
     }
   }
 

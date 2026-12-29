@@ -29,8 +29,32 @@
 
       <div class="hud-group center">
         <div class="stat angle-pill">
+          <span class="label">TIME</span>
+          <span id="timerVal" class="value mono">00:00</span>
+        </div>
+        <div class="stat angle-pill">
           <span class="label">TILT</span>
           <span id="angleVal" class="value mono">0.0°</span>
+        </div>
+        <div class="stat angle-pill">
+          <span class="label">STAB</span>
+          <span id="stabVal" class="value mono">100%</span>
+        </div>
+        <div class="stat angle-pill">
+          <span class="label">ANODE</span>
+          <span id="tempVal" class="value mono">320°C</span>
+        </div>
+        <div class="stat angle-pill">
+          <span class="label">LOAD</span>
+          <span id="loadVal" class="value mono">0/7</span>
+        </div>
+        <div class="stat angle-pill">
+          <span class="label">RATE</span>
+          <span id="rateVal" class="value mono">0/m</span>
+        </div>
+        <div id="warnPill" class="stat angle-pill warn-pill hidden">
+          <span class="label">ALERT</span>
+          <span id="warnText" class="value mono">HAZARD</span>
         </div>
       </div>
 
@@ -91,6 +115,14 @@
         <div class="btn-row">
           <button id="resumeBtn" class="primary-btn">RESUME</button>
           <button id="restartFromPauseBtn" class="secondary-btn">RESTART</button>
+        </div>
+        <div class="level-nav">
+          <span class="label">JUMP TO SECTOR</span>
+          <div class="btn-row">
+            <button class="secondary-btn lvl-btn" data-env="0">01</button>
+            <button class="secondary-btn lvl-btn" data-env="1">02</button>
+            <button class="secondary-btn lvl-btn" data-env="2">03</button>
+          </div>
         </div>
       </div>
     </section>
