@@ -83,6 +83,15 @@
       envIndex: 0,
       envTime: 0,
       envManualLock: false,
+      // Inclinometer array & stability telemetry
+      netTorque: 0,
+      centerOfMass: 0,
+      stability: 1,
+      tipping: false,
+      calibrationOffset: 0,
+      calFlash: 0,
+      plumbAngle: 0,
+      plumbVel: 0,
     };
   }
 

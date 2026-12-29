@@ -208,6 +208,11 @@
         Filament.Environments.drawBackground(ctx, state);
       }
 
+      // Tungsten glow inclinometer array, plumb-bobs & stability meter
+      if (Filament.Inclinometer) {
+        Filament.Inclinometer.drawArray(ctx, state);
+      }
+
       // Cached static gauge + emitter layer
       ctx.drawImage(this.arcLayer, 0, 0);
 

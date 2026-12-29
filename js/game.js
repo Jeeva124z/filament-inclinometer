@@ -300,6 +300,12 @@
 
       s.elapsed += dt;
 
+      // Connect inclinometer balance/torque directly to beam tilt physics
+      if (Filament.Inclinometer) {
+        Filament.Inclinometer.updateBalance(s, dt);
+        s.angularVel += s.netTorque * 0.42 * dt;
+      }
+
       // Tilt dynamics
       const input = (s.keys.right ? 1 : 0) - (s.keys.left ? 1 : 0);
       if (input !== 0) {
@@ -500,6 +506,9 @@
           s.selectedNode = 0;
         } else if (e.key === 'l' || e.key === 'L') {
           s.selectedNode = 1;
+        } else if (e.key === 'c' || e.key === 'C') {
+          if (Filament.Inclinometer) Filament.Inclinometer.calibrate(s);
+          this.assets.playTone(s.muted, 660, 0.14, 'sine', 0.06, 140);
         } else if (e.key === ' ') {
           e.preventDefault();
           this.triggerLoadPulse();
