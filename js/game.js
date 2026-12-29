@@ -304,6 +304,11 @@
       if (Filament.Inclinometer) {
         Filament.Inclinometer.updateBalance(s, dt);
         s.angularVel += s.netTorque * 0.42 * dt;
+        if (s.mode === 'playing' && s.tipTimer >= s.tipGraceLimit) {
+          const c = this.renderer.getBeamCenter(s);
+          Filament.Inclinometer.recover(s);
+          this.loseLife(c.x, c.y - 30, 'TIPPED!');
+        }
       }
 
       // Tilt dynamics
@@ -509,6 +514,9 @@
         } else if (e.key === 'c' || e.key === 'C') {
           if (Filament.Inclinometer) Filament.Inclinometer.calibrate(s);
           this.assets.playTone(s.muted, 660, 0.14, 'sine', 0.06, 140);
+        } else if (e.key === 'r' || e.key === 'R') {
+          if (Filament.Inclinometer) Filament.Inclinometer.recover(s);
+          this.assets.playTone(s.muted, 520, 0.14, 'triangle', 0.06, -90);
         } else if (e.key === ' ') {
           e.preventDefault();
           this.triggerLoadPulse();

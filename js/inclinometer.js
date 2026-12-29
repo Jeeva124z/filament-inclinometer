@@ -5,8 +5,10 @@
   const { CONFIG } = Filament;
 
   function updateBalance(state, dt) {
-    // Compute net torque from grounded orbs on the beam
+    // Compute left/right weight distribution, net torque & center of mass
     let torque = 0;
+    let leftW = 0;
+    let rightW = 0;
     let totalWeight = 0;
     let com = 0;
 
@@ -14,29 +16,54 @@
       const orb = state.orbs[i];
       if (!orb.grounded) continue;
       const w = orb.type === 'gold' ? 1.35 : 1.0;
+      if (orb.s < 0) leftW += w;
+      else rightW += w;
       torque += (orb.s / CONFIG.BEAM_HALF) * w;
       com += orb.s * w;
       totalWeight += w;
     }
 
+    state.leftWeight = leftW;
+    state.rightWeight = rightW;
     state.netTorque = torque;
     state.centerOfMass = totalWeight > 0 ? com / totalWeight : 0;
+
+    // Effective inertia increases with load weight on the beam
+    const inertia = 1 + totalWeight * 0.22;
+    state.angularMomentum = state.angularVel * inertia;
 
     // Stability index: 1.0 (balanced) -> 0.0 (critical tipping)
     const anglePenalty = Math.abs(state.angle) / CONFIG.MAX_TILT;
     const torquePenalty = Math.min(1, Math.abs(torque) * 0.55);
-    const rawStability = 1 - (anglePenalty * 0.55 + torquePenalty * 0.45);
+    const momentumPenalty = Math.min(0.35, Math.abs(state.angularMomentum) * 0.14);
+    const rawStability = 1 - (anglePenalty * 0.5 + torquePenalty * 0.38 + momentumPenalty);
     state.stability = Math.max(0, Math.min(1, rawStability));
     state.tipping = state.stability < 0.35;
 
-    // Physical plumb-bob pendulum dynamics reacting to beam angle + torque
-    const targetBob = -state.angle + Math.max(-0.22, Math.min(0.22, torque * 0.08));
-    const bobAccel = (targetBob - state.plumbAngle) * 28 - state.plumbVel * 4.2;
-    state.plumbVel += bobAccel * dt;
-    state.plumbAngle += state.plumbVel * dt;
+    // Tipping threshold accumulator (grace period before overload recovery)
+    if (state.tipping && state.mode === 'playing') {
+      state.tipTimer = Math.min(state.tipGraceLimit, state.tipTimer + dt);
+    } else {
+      state.tipTimer = Math.max(0, state.tipTimer - dt * 1.35);
+    }
+
+    // True gravity-based pendulum plumb-bob physics: alpha = -(g/L)*sin(theta - eq) - d*omega
+    const gOverL = 26;
+    const eq = -state.angle + Math.max(-0.24, Math.min(0.24, torque * 0.09));
+    const bobAccel = -gOverL * Math.sin(state.plumbAngle - eq) - 3.6 * state.plumbVel;
+    state.plumbVel = Math.max(-6, Math.min(6, state.plumbVel + bobAccel * dt));
+    state.plumbAngle = Math.max(-1.05, Math.min(1.05, state.plumbAngle + state.plumbVel * dt));
 
     // Calibration flash decay
     state.calFlash = Math.max(0, state.calFlash - dt * 2.2);
+  }
+
+  function recover(state) {
+    state.angularVel *= 0.2;
+    state.angle *= 0.55;
+    state.tipTimer = 0;
+    state.recovering = false;
+    state.calFlash = 0.8;
   }
 
   function calibrate(state) {
@@ -157,6 +184,26 @@
     const statusText = state.tipping ? `TIPPING · ${stabilityPct}%` : `STABILITY · ${stabilityPct}%`;
     ctx.fillText(statusText, CONFIG.STAGE_W * 0.5, barY - 8);
 
+    // Center-of-mass balance diamond indicator beneath the beam
+    const comX = CONFIG.STAGE_W * 0.5 + (state.centerOfMass / CONFIG.BEAM_HALF) * (barW * 0.46);
+    ctx.fillStyle = fillColor;
+    ctx.beginPath();
+    ctx.moveTo(comX, barY + 14);
+    ctx.lineTo(comX - 4, barY + 20);
+    ctx.lineTo(comX, barY + 26);
+    ctx.lineTo(comX + 4, barY + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Left / Right weight distribution readout
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`L ${state.leftWeight.toFixed(1)}`, barX - 8, barY + 9);
+    ctx.textAlign = 'left';
+    ctx.fillText(`${state.rightWeight.toFixed(1)} R`, barX + barW + 8, barY + 9);
+    ctx.textAlign = 'center';
+
     // Calibration confirmation pulse
     if (state.calFlash > 0.01) {
       ctx.globalAlpha = state.calFlash;
@@ -172,6 +219,7 @@
   Filament.Inclinometer = {
     updateBalance,
     calibrate,
+    recover,
     drawArray,
   };
 })(window);
