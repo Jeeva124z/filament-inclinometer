@@ -404,11 +404,16 @@
         }
       }
 
-      // Real-time glass anode thermal simulation & overheat damage
-      const targetTemp = 280 + s.envIndex * 85 + s.orbs.length * 26 + (s.tipping ? 95 : 0);
-      const heatRate = targetTemp > s.anodeTemp ? 0.55 : 0.9;
+      // Real-time glass anode thermal simulation, synchronized surges & cooling windows
+      const surgePhase = Math.sin(s.envTime * 0.45);
+      const isThermalSurge = s.envIndex >= 1 && surgePhase > 0.6;
+      const isCoolingWindow = s.envIndex >= 1 && surgePhase < -0.55;
+      const surgeBoost = isThermalSurge ? 90 + s.envIndex * 25 : isCoolingWindow ? -65 : 0;
+      const targetTemp = 280 + s.envIndex * 85 + s.orbs.length * 26 + (s.tipping ? 95 : 0) + surgeBoost;
+      const heatRate = targetTemp > s.anodeTemp ? 0.55 : isCoolingWindow ? 1.35 : 0.9;
       s.anodeTemp = Math.max(240, Math.min(700, s.anodeTemp + (targetTemp - s.anodeTemp) * heatRate * dt));
       s.overheated = s.anodeTemp >= 520;
+      s.thermalState = isThermalSurge ? 'SURGE' : isCoolingWindow ? 'COOLING' : 'NORMAL';
       if (s.mode === 'playing' && s.anodeTemp >= 640) {
         const c = this.renderer.getBeamCenter(s);
         s.anodeTemp = 440;
