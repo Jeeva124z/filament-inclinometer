@@ -181,6 +181,11 @@
       ctx.translate(state.offsetX + sx, state.offsetY + sy);
       ctx.scale(state.scale, state.scale);
 
+      // Animated vacuum-tube laboratory background
+      if (Filament.Environments) {
+        Filament.Environments.drawBackground(ctx, state);
+      }
+
       // Cached static gauge + emitter layer
       ctx.drawImage(this.arcLayer, 0, 0);
 

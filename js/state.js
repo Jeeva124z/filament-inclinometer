@@ -69,6 +69,10 @@
       // Performance telemetry
       fps: 60,
       frameCount: 0,
+      // Environment state
+      envIndex: 0,
+      envTime: 0,
+      envManualLock: false,
     };
   }
 
@@ -87,6 +91,9 @@
     state.orbs.length = 0;
     state.particles.length = 0;
     state.popups.length = 0;
+    if (!state.envManualLock) {
+      state.envIndex = 0;
+    }
   }
 
   Filament.CONFIG = CONFIG;

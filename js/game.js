@@ -209,7 +209,22 @@
     // Fixed-timestep simulation step
     stepPhysics(dt) {
       const s = this.state;
+      s.envTime += dt;
       s.shake = Math.max(0, s.shake - dt * 28);
+
+      // Auto-progress vacuum-tube environment with sorted count
+      if (s.mode === 'playing' && !s.envManualLock && Filament.Environments) {
+        const list = Filament.Environments.list;
+        let nextIdx = 0;
+        for (let i = 0; i < list.length; i++) {
+          if (s.sorted >= list[i].unlockSorted) nextIdx = i;
+        }
+        if (nextIdx !== s.envIndex) {
+          s.envIndex = nextIdx;
+          const env = list[nextIdx];
+          this.addPopup(CONFIG.STAGE_W / 2, 165, `${env.code} · ${env.name}`, env.accent);
+        }
+      }
 
       if (s.mode !== 'playing') {
         if (s.mode === 'title') {
@@ -388,6 +403,9 @@
           this.togglePause();
         } else if (e.key === 'm' || e.key === 'M') {
           this.toggleMute();
+        } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+          s.envIndex = Number(e.key) - 1;
+          s.envManualLock = true;
         } else if (e.key === 'Enter' && (s.mode === 'title' || s.mode === 'gameover')) {
           this.startGame();
         }
