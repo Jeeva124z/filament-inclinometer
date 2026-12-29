@@ -304,7 +304,27 @@
 
     // Environment-specific architecture
     if (env.id === 0) {
-      // SECTOR 01: Glasshouse Lab — twin glass anodes + overhead conveyor + slow flywheels
+      // SECTOR 01: Beginner Glasshouse Lab — 2 glass anodes, 4 switchback sections, conveyors & flywheels
+      const bPts = [
+        { x: 52, y: 180 },
+        { x: 185, y: 245 },
+        { x: 65, y: 315 },
+        { x: 195, y: 380 },
+        { x: 60, y: 445 },
+      ];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      bPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+      ctx.beginPath();
+      bPts.forEach((p, i) => (i === 0 ? ctx.moveTo(CONFIG.STAGE_W - p.x, p.y) : ctx.lineTo(CONFIG.STAGE_W - p.x, p.y)));
+      ctx.stroke();
+      ctx.restore();
+
       drawGlassAnode(ctx, 130, 290, 44, 210, t, env.accent, env.warm, 1);
       drawGlassAnode(ctx, 870, 290, 44, 210, t + 1.2, env.accent, env.warm, 1);
       drawConveyor(ctx, 90, 520, 260, t, env.conveyorSpeed, env.warm, true);

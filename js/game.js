@@ -595,6 +595,7 @@
         } else if (e.key === 'l' || e.key === 'L') {
           s.selectedNode = 1;
         } else if (e.key === 'c' || e.key === 'C') {
+          s.calibratedOnce = true;
           if (Filament.Inclinometer) Filament.Inclinometer.calibrate(s);
           this.assets.playTone(s.muted, 660, 0.14, 'sine', 0.06, 140);
         } else if (e.key === 'r' || e.key === 'R') {

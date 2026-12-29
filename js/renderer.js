@@ -278,6 +278,31 @@
       }
       ctx.globalAlpha = 1;
 
+      // Guided beginner objective banner on Level 1
+      if (state.mode === 'playing' && state.chutes && state.chutes.level === 1) {
+        const l = state.chutes.left.delivered;
+        const r = state.chutes.right.delivered;
+        let guide = `OBJECTIVE: Balance 6 deliveries (L: ${l}/3 · R: ${r}/3)`;
+        if (l === 0) guide = 'STEP 1/4: Tilt (←/→ or Drag) to send a Cyan orb to CHUTE-L';
+        else if (r === 0) guide = 'STEP 2/4: Tilt right to send an Amber orb to CHUTE-R';
+        else if (!state.calibratedOnce) guide = 'STEP 3/4: Press C to calibrate the 2 inclinometer dials';
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.78)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(CONFIG.STAGE_W / 2 - 220, 62, 440, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(guide, CONFIG.STAGE_W / 2, 74);
+        ctx.restore();
+      }
+
       ctx.restore();
     }
   }
