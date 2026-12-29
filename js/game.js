@@ -350,6 +350,7 @@
       s.shake = Math.max(0, s.shake - dt * 28);
       s.pulseCooldown = Math.max(0, s.pulseCooldown - dt);
       s.pulseWave = Math.max(0, s.pulseWave - dt * 2.4);
+      if (Filament.Chutes) Filament.Chutes.update(s, dt);
 
       // Auto-progress vacuum-tube environment with sorted count
       if (s.mode === 'playing' && !s.envManualLock && Filament.Environments) {

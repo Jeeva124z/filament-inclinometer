@@ -9,8 +9,10 @@
     return {
       level,
       routeMode: 'AUTO', // 'AUTO' | 'LEFT' | 'RIGHT'
-      left: { delivered: 0, capacity: cap, color: '#38bdf8', label: 'CHUTE-L' },
-      right: { delivered: 0, capacity: cap, color: '#fbbf24', label: 'CHUTE-R' },
+      left: { delivered: 0, capacity: cap, color: '#38bdf8', label: 'CHUTE-L', jamTimer: 0 },
+      right: { delivered: 0, capacity: cap, color: '#fbbf24', label: 'CHUTE-R', jamTimer: 0 },
+      lastSide: 0,
+      streak: 0,
       history: [], // timestamps (seconds) for rolling throughput
     };
   }
@@ -33,8 +35,17 @@
     return state.chutes.routeMode;
   }
 
+  function update(state, dt) {
+    if (!state.chutes) return;
+    state.chutes.left.jamTimer = Math.max(0, state.chutes.left.jamTimer - dt);
+    state.chutes.right.jamTimer = Math.max(0, state.chutes.right.jamTimer - dt);
+  }
+
   function canAccept(state, side) {
     const chute = side === -1 ? state.chutes.left : state.chutes.right;
+    if (chute.jamTimer > 0) {
+      return { ok: false, reason: 'CHUTE JAMMED' };
+    }
     if (chute.delivered >= chute.capacity) {
       return { ok: false, reason: 'CHUTE FULL' };
     }
@@ -50,6 +61,19 @@
   function recordDelivery(state, side) {
     const chute = side === -1 ? state.chutes.left : state.chutes.right;
     chute.delivered = Math.min(chute.capacity, chute.delivered + 1);
+
+    // Track consecutive same-side deliveries; trigger temporary jam on Sector 02+
+    if (state.chutes.lastSide === side) {
+      state.chutes.streak += 1;
+      if (state.envIndex >= 1 && state.chutes.streak >= 3 && chute.delivered < chute.capacity) {
+        chute.jamTimer = 3.2;
+        state.chutes.streak = 0;
+      }
+    } else {
+      state.chutes.lastSide = side;
+      state.chutes.streak = 1;
+    }
+
     state.chutes.history.push(state.elapsed);
     // Keep last 30s for throughput readout
     const cutoff = state.elapsed - 30;
@@ -88,9 +112,9 @@
     ctx.textAlign = 'left';
     ctx.fillText(chute.label, -w / 2 + 8, -7);
 
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = chute.jamTimer > 0 ? '#fb7185' : '#e2e8f0';
     ctx.textAlign = 'right';
-    ctx.fillText(`${chute.delivered}/${chute.capacity}`, w / 2 - 8, -7);
+    ctx.fillText(chute.jamTimer > 0 ? `JAM ${chute.jamTimer.toFixed(1)}s` : `${chute.delivered}/${chute.capacity}`, w / 2 - 8, -7);
 
     // Capacity fill bar
     ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
@@ -121,6 +145,7 @@
     createChutes,
     resetForLevel,
     cycleRoute,
+    update,
     canAccept,
     recordDelivery,
     getThroughput,
