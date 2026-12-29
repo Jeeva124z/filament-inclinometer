@@ -128,6 +128,19 @@
       ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
       ctx.fillRect(-CONFIG.BEAM_HALF + 32, -2, CONFIG.BEAM_HALF * 2 - 64, 2);
 
+      // Narrow switchback slope markers along the beam
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.2)';
+      ctx.lineWidth = 1.5;
+      for (let x = -CONFIG.BEAM_HALF + 64; x <= CONFIG.BEAM_HALF - 64; x += 64) {
+        if (Math.abs(x) < 24) continue;
+        const dir = x < 0 ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo(x - dir * 5, -5);
+        ctx.lineTo(x + dir * 2, 0);
+        ctx.lineTo(x - dir * 5, 5);
+        ctx.stroke();
+      }
+
       // Pre-rendered collector coil sprites (zero shadowBlur cost per frame)
       const coilLeft = this.assets.sprites.coilLeft;
       const coilRight = this.assets.sprites.coilRight;

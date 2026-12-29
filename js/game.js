@@ -155,6 +155,18 @@
       const ex = center.x + side * CONFIG.BEAM_HALF * Math.cos(s.angle);
       const ey = center.y + side * CONFIG.BEAM_HALF * Math.sin(s.angle);
 
+      // Prevent load delivery when balance exceeds safe tipping limits
+      if (s.tipping) {
+        orb.s = side * (CONFIG.BEAM_HALF - 34);
+        orb.v = -side * Math.max(180, Math.abs(orb.v) * 0.75);
+        s.orbs.push(orb);
+        s.shake = Math.min(8, s.shake + 3);
+        this.emitParticles(ex, ey, this.assets.colors.danger, 10, 180);
+        this.addPopup(ex, ey - 26, 'UNSAFE · STABILIZE', this.assets.colors.danger);
+        this.assets.playMiss(s.muted);
+        return;
+      }
+
       const correct =
         orb.type === 'gold' ||
         (orb.type === 'cyan' && side === -1) ||
@@ -387,8 +399,13 @@
             continue;
           }
         } else {
-          orb.v += CONFIG.GRAVITY * 0.72 * Math.sin(s.angle) * dt;
-          orb.v *= Math.pow(0.62, dt);
+          // Angle-dependent slope acceleration & normal-force friction
+          const slopeAccel = CONFIG.GRAVITY * 0.78 * Math.sin(s.angle);
+          const normalFactor = Math.max(0.35, Math.cos(s.angle));
+          const friction = Math.pow(0.54 + (1 - normalFactor) * 0.36, dt);
+          orb.v += slopeAccel * dt;
+          orb.v *= friction;
+          orb.v = Math.max(-520, Math.min(520, orb.v));
           orb.s += orb.v * dt;
 
           orb.x = center.x + orb.s * cos + (-(CONFIG.BEAM_THICK * 0.5 + orb.r)) * -sin;
