@@ -36,6 +36,7 @@
       createObstacle('gate', { s: -90, amplitude: 95, speed: 1.65, cooldown: 2.4, active: 3.0 }),
       createObstacle('surge', { s: 150, radius: 28, cooldown: 2.6, active: 2.6, phase: 0.7 }),
       createObstacle('valve', { s: 0, radius: 22, cooldown: 3.0, active: 2.0, phase: 2.1 }),
+      createObstacle('collapse', { s: -165, radius: 26, cooldown: 4.2, warn: 1.5, active: 2.2, phase: 0.4 }),
     ];
   }
 
@@ -104,6 +105,9 @@
               orb.grounded = false;
               orb.vy = -290;
               orb.vx = (orb.s >= 0 ? -1 : 1) * 90;
+            } else if (ob.type === 'collapse') {
+              orb.grounded = false;
+              orb.vy = 190;
             } else {
               state.angularVel += (orb.s >= 0 ? 1 : -1) * 0.45;
             }
