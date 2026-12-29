@@ -322,6 +322,7 @@
         if (nextIdx !== s.envIndex) {
           s.envIndex = nextIdx;
           const env = list[nextIdx];
+          if (Filament.Obstacles) s.obstacles = Filament.Obstacles.createWaveForEnv(nextIdx);
           this.addPopup(CONFIG.STAGE_W / 2, 165, `${env.code} · ${env.name}`, env.accent);
         }
       }
@@ -455,6 +456,15 @@
       // Orb-to-orb sprite collision resolution
       this.resolveOrbCollisions();
 
+      // Reusable obstacles update & collision
+      if (Filament.Obstacles) {
+        Filament.Obstacles.update(s, dt, (ox, oy, type) => {
+          this.emitParticles(ox, oy, '#fb923c', 12, 190);
+          this.addPopup(ox, oy - 24, type.toUpperCase() + '!', '#fb923c');
+          this.assets.playBounce(s.muted);
+        });
+      }
+
       // Particles
       for (let i = s.particles.length - 1; i >= 0; i--) {
         const p = s.particles[i];
@@ -556,6 +566,7 @@
           this.assets.playTone(s.muted, 660, 0.14, 'sine', 0.06, 140);
         } else if (e.key === 'r' || e.key === 'R') {
           if (Filament.Inclinometer) Filament.Inclinometer.recover(s);
+          if (Filament.Obstacles) Filament.Obstacles.suppressAll(s.obstacles, 1.8);
           this.assets.playTone(s.muted, 520, 0.14, 'triangle', 0.06, -90);
         } else if (e.key === 'z' || e.key === 'Z') {
           if (Filament.Chutes && s.chutes) {

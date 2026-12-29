@@ -100,6 +100,7 @@
       plumbVel: 0,
       // Output chutes & balanced delivery state
       chutes: Filament.Chutes ? Filament.Chutes.createChutes(1) : null,
+      obstacles: Filament.Obstacles ? Filament.Obstacles.createWaveForEnv(0) : [],
     };
   }
 
@@ -128,6 +129,9 @@
     }
     if (Filament.Chutes && state.chutes) {
       state.chutes = Filament.Chutes.createChutes(1);
+    }
+    if (Filament.Obstacles) {
+      state.obstacles = Filament.Obstacles.createWaveForEnv(state.envIndex);
     }
   }
 

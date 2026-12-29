@@ -245,6 +245,11 @@
 
       this.drawBeam(ctx, center.x, center.y, state.angle, state.selectedNode, state.pulseWave);
 
+      // Reusable obstacles along the beam
+      if (Filament.Obstacles) {
+        Filament.Obstacles.draw(ctx, state);
+      }
+
       // Orbs
       for (let i = 0; i < state.orbs.length; i++) {
         this.drawOrb(ctx, state.orbs[i]);
