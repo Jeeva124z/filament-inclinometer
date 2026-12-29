@@ -83,6 +83,8 @@
       envIndex: 0,
       envTime: 0,
       envManualLock: false,
+      unlockedEnv: 0,
+      calibratedOnce: false,
       // Inclinometer array & stability telemetry
       netTorque: 0,
       leftWeight: 0,

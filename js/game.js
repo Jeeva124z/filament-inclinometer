@@ -240,10 +240,15 @@
         if (Filament.Chutes && s.chutes) {
           const levelDone = Filament.Chutes.recordDelivery(s, side);
           if (levelDone) {
-            const nextLevel = s.chutes.level + 1;
-            s.score += 500;
-            Filament.Chutes.resetForLevel(s, nextLevel);
-            this.addPopup(CONFIG.STAGE_W * 0.5, 195, `LEVEL ${nextLevel} · CHUTES RESET (+500)`, '#4ade80');
+            if (s.chutes.level === 1 && !s.calibratedOnce) {
+              this.addPopup(CONFIG.STAGE_W * 0.5, 195, 'CALIBRATE (C) TO UNLOCK LVL 2!', '#fde047');
+            } else {
+              const nextLevel = s.chutes.level + 1;
+              s.score += 500;
+              s.unlockedEnv = Math.max(s.unlockedEnv, Math.min(2, nextLevel - 1));
+              Filament.Chutes.resetForLevel(s, nextLevel);
+              this.addPopup(CONFIG.STAGE_W * 0.5, 195, `LEVEL ${nextLevel} UNLOCKED (+500)`, '#4ade80');
+            }
           }
         }
       } else {
@@ -716,10 +721,14 @@
       dom.pauseBtn.addEventListener('click', () => this.togglePause());
       dom.muteBtn.addEventListener('click', () => this.toggleMute());
 
-      // Level / sector navigation buttons in Pause overlay
+      // Level / sector navigation buttons in Pause overlay (respects unlock gating)
       document.querySelectorAll('.lvl-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const envIdx = Number(btn.dataset.env || 0);
+          if (envIdx > s.unlockedEnv) {
+            this.addPopup(CONFIG.STAGE_W * 0.5, 220, `COMPLETE LEVEL ${envIdx} OBJECTIVES FIRST`, '#fb7185');
+            return;
+          }
           s.envIndex = Math.max(0, Math.min(2, envIdx));
           s.envManualLock = true;
           if (Filament.Obstacles) s.obstacles = Filament.Obstacles.createWaveForEnv(s.envIndex);
