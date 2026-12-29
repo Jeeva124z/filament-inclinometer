@@ -47,6 +47,19 @@
       state.tipTimer = Math.max(0, state.tipTimer - dt * 1.35);
     }
 
+    // Magnetic disturbance zones in Sector 03 shift plumb-bob alignment & inclinometer readings
+    state.magActive = false;
+    if (state.mode === 'playing' && state.envIndex >= 2) {
+      const magWave = Math.sin(state.envTime * 0.55);
+      if (magWave > 0.55) {
+        state.magActive = true;
+        const jitter = Math.sin(state.envTime * 7.3) * 0.08 * dt;
+        state.calibrationOffset = Math.max(-0.28, Math.min(0.28, state.calibrationOffset + jitter));
+        state.plumbVel += Math.cos(state.envTime * 5.9) * 1.4 * dt;
+        state.angularVel += Math.sin(state.envTime * 4.7) * 0.16 * dt;
+      }
+    }
+
     // Loose plumb-bob drift in higher sectors requiring periodic recalibration (C)
     if (state.mode === 'playing' && state.envIndex >= 1) {
       const drift = Math.sin(state.envTime * 0.9) * 0.014 * state.envIndex * dt;
@@ -218,7 +231,20 @@
     ctx.textAlign = 'center';
 
     // Calibration confirmation pulse
-    if (state.calFlash > 0.01) {
+    if (state.magActive) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(CONFIG.STAGE_W * 0.5, CONFIG.STAGE_H * 0.62, 118, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('MAG DISTURBANCE · RECALIBRATE (C)', CONFIG.STAGE_W * 0.5, barY - 26);
+      ctx.restore();
+    } else if (state.calFlash > 0.01) {
       ctx.globalAlpha = state.calFlash;
       ctx.fillStyle = '#38bdf8';
       ctx.font = '800 12px ui-monospace, SFMono-Regular, Menlo, monospace';
