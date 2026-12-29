@@ -16,6 +16,10 @@
     MAX_ORBS: 7,
     MAX_LIVES: 3,
     MAX_COMBO: 12,
+    CARRIAGE_MIN_X: 310,
+    CARRIAGE_MAX_X: 690,
+    CARRIAGE_SPEED: 340,
+    PULSE_COOLDOWN: 0.9,
     STORAGE_KEY: 'filament_inclinometer_best_v1',
   });
 
@@ -50,12 +54,18 @@
       angle: 0,
       angularVel: 0,
       targetAngle: null,
+      // Movable pivot carriage & node selection
+      carriageX: CONFIG.STAGE_W * 0.5,
+      carriageVx: 0,
+      selectedNode: 0, // -1 = left coil, 0 = center pivot, 1 = right coil
+      pulseCooldown: 0,
+      pulseWave: 0,
       shake: 0,
       muted: false,
       orbs: [],
       particles: [],
       popups: [],
-      keys: { left: false, right: false },
+      keys: { left: false, right: false, up: false, down: false },
       pointerActive: false,
       pointerStartX: 0,
       pointerStartAngle: 0,
@@ -87,6 +97,11 @@
     state.angle = 0;
     state.angularVel = 0;
     state.targetAngle = null;
+    state.carriageX = CONFIG.STAGE_W * 0.5;
+    state.carriageVx = 0;
+    state.selectedNode = 0;
+    state.pulseCooldown = 0;
+    state.pulseWave = 0;
     state.shake = 0;
     state.orbs.length = 0;
     state.particles.length = 0;

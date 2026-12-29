@@ -151,7 +151,7 @@
 
     handleCollector(orb, side) {
       const s = this.state;
-      const center = this.renderer.getBeamCenter();
+      const center = this.renderer.getBeamCenter(s);
       const ex = center.x + side * CONFIG.BEAM_HALF * Math.cos(s.angle);
       const ey = center.y + side * CONFIG.BEAM_HALF * Math.sin(s.angle);
 
@@ -206,11 +206,76 @@
       }
     }
 
+    triggerLoadPulse() {
+      const s = this.state;
+      if (s.mode !== 'playing' || s.pulseCooldown > 0) return;
+      s.pulseCooldown = CONFIG.PULSE_COOLDOWN;
+      s.pulseWave = 1;
+      const center = this.renderer.getBeamCenter(s);
+      const nx = center.x + s.selectedNode * CONFIG.BEAM_HALF * Math.cos(s.angle);
+      const ny = center.y + s.selectedNode * CONFIG.BEAM_HALF * Math.sin(s.angle);
+
+      this.assets.playBounce(s.muted);
+      this.emitParticles(nx, ny, '#fde047', 12, 180);
+
+      for (let i = 0; i < s.orbs.length; i++) {
+        const orb = s.orbs[i];
+        const dx = orb.x - nx;
+        const dy = orb.y - ny;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 170) {
+          const force = (1 - dist / 170) * 320;
+          const dir = dx >= 0 ? 1 : -1;
+          if (orb.grounded) {
+            orb.v = Math.max(-520, Math.min(520, orb.v + dir * force));
+          } else {
+            orb.vx = Math.max(-420, Math.min(420, orb.vx + dir * force * 0.6));
+            orb.vy = Math.max(-420, orb.vy - force * 0.45);
+          }
+        }
+      }
+    }
+
+    resolveOrbCollisions() {
+      const orbs = this.state.orbs;
+      const minDist = CONFIG.ORB_RADIUS * 2;
+      for (let i = 0; i < orbs.length; i++) {
+        for (let j = i + 1; j < orbs.length; j++) {
+          const a = orbs[i];
+          const b = orbs[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.001 && dist < minDist) {
+            const overlap = (minDist - dist) * 0.5;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            if (a.grounded && b.grounded) {
+              const avg = (a.v + b.v) * 0.5;
+              const diff = (a.v - b.v) * 0.45;
+              a.v = Math.max(-520, Math.min(520, avg - diff));
+              b.v = Math.max(-520, Math.min(520, avg + diff));
+              const ds = b.s >= a.s ? 1 : -1;
+              a.s -= ds * overlap * 0.5;
+              b.s += ds * overlap * 0.5;
+            }
+          }
+        }
+      }
+    }
+
     // Fixed-timestep simulation step
     stepPhysics(dt) {
       const s = this.state;
       s.envTime += dt;
       s.shake = Math.max(0, s.shake - dt * 28);
+      s.pulseCooldown = Math.max(0, s.pulseCooldown - dt);
+      s.pulseWave = Math.max(0, s.pulseWave - dt * 2.4);
 
       // Auto-progress vacuum-tube environment with sorted count
       if (s.mode === 'playing' && !s.envManualLock && Filament.Environments) {
@@ -267,7 +332,19 @@
         s.spawnTimer = spawnInterval;
       }
 
-      const center = this.renderer.getBeamCenter();
+      // Movable pivot carriage with boundary clamping
+      const moveInput = (s.keys.up ? 1 : 0) - (s.keys.down ? 1 : 0);
+      if (moveInput !== 0) {
+        s.carriageVx = moveInput * CONFIG.CARRIAGE_SPEED;
+      } else {
+        s.carriageVx *= Math.pow(0.04, dt);
+      }
+      s.carriageX = Math.max(
+        CONFIG.CARRIAGE_MIN_X,
+        Math.min(CONFIG.CARRIAGE_MAX_X, s.carriageX + s.carriageVx * dt)
+      );
+
+      const center = this.renderer.getBeamCenter(s);
       const cos = Math.cos(s.angle);
       const sin = Math.sin(s.angle);
 
@@ -323,6 +400,9 @@
           this.loseLife(orb.x, orb.y, 'EXPIRED');
         }
       }
+
+      // Orb-to-orb sprite collision resolution
+      this.resolveOrbCollisions();
 
       // Particles
       for (let i = s.particles.length - 1; i >= 0; i--) {
@@ -392,6 +472,17 @@
         }
       });
 
+      global.addEventListener('blur', () => {
+        s.keys.left = false;
+        s.keys.right = false;
+        s.keys.up = false;
+        s.keys.down = false;
+        s.pointerActive = false;
+        s.targetAngle = null;
+        dom.tiltLeftBtn.classList.remove('pressed');
+        dom.tiltRightBtn.classList.remove('pressed');
+      });
+
       global.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
           s.keys.left = true;
@@ -399,6 +490,19 @@
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
           s.keys.right = true;
           dom.tiltRightBtn.classList.add('pressed');
+        } else if (e.key === 'q' || e.key === 'Q' || e.key === 'ArrowDown') {
+          s.keys.down = true;
+        } else if (e.key === 'e' || e.key === 'E' || e.key === 'ArrowUp') {
+          s.keys.up = true;
+        } else if (e.key === 'j' || e.key === 'J') {
+          s.selectedNode = -1;
+        } else if (e.key === 'k' || e.key === 'K') {
+          s.selectedNode = 0;
+        } else if (e.key === 'l' || e.key === 'L') {
+          s.selectedNode = 1;
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          this.triggerLoadPulse();
         } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
           this.togglePause();
         } else if (e.key === 'm' || e.key === 'M') {
@@ -418,8 +522,24 @@
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
           s.keys.right = false;
           dom.tiltRightBtn.classList.remove('pressed');
+        } else if (e.key === 'q' || e.key === 'Q' || e.key === 'ArrowDown') {
+          s.keys.down = false;
+        } else if (e.key === 'e' || e.key === 'E' || e.key === 'ArrowUp') {
+          s.keys.up = false;
         }
       });
+
+      // Mouse wheel fine angle adjustment
+      dom.canvas.addEventListener(
+        'wheel',
+        (e) => {
+          if (s.mode !== 'playing' || !Number.isFinite(e.deltaY)) return;
+          e.preventDefault();
+          const step = Math.sign(e.deltaY) * 0.045;
+          s.targetAngle = Math.max(-CONFIG.MAX_TILT, Math.min(CONFIG.MAX_TILT, s.angle + step));
+        },
+        { passive: false }
+      );
 
       dom.canvas.addEventListener('pointerdown', (e) => {
         if (s.mode !== 'playing') return;

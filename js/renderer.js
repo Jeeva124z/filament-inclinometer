@@ -32,8 +32,9 @@
       this.buildStaticArcLayer();
     }
 
-    getBeamCenter() {
-      return { x: CONFIG.STAGE_W * 0.5, y: CONFIG.STAGE_H * 0.62 };
+    getBeamCenter(state) {
+      const x = state && Number.isFinite(state.carriageX) ? state.carriageX : CONFIG.STAGE_W * 0.5;
+      return { x, y: CONFIG.STAGE_H * 0.62 };
     }
 
     buildStaticArcLayer() {
@@ -108,7 +109,7 @@
       state.offsetY = (state.height - CONFIG.STAGE_H * state.scale) * 0.5;
     }
 
-    drawBeam(ctx, cx, cy, angle) {
+    drawBeam(ctx, cx, cy, angle, selectedNode = 0, pulseWave = 0) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(angle);
@@ -146,6 +147,27 @@
       ctx.beginPath();
       ctx.arc(0, 0, 5, 0, Math.PI * 2);
       ctx.fill();
+
+      // Selected node reticle
+      const nodeX = selectedNode * CONFIG.BEAM_HALF;
+      ctx.strokeStyle = selectedNode === -1 ? '#38bdf8' : selectedNode === 1 ? '#fbbf24' : '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(nodeX, 0, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Expanding load pulse ring
+      if (pulseWave > 0.01) {
+        ctx.strokeStyle = '#fde047';
+        ctx.globalAlpha = pulseWave;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(nodeX, 0, 30 + (1 - pulseWave) * 110, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
 
       ctx.restore();
     }
@@ -189,8 +211,16 @@
       // Cached static gauge + emitter layer
       ctx.drawImage(this.arcLayer, 0, 0);
 
-      const center = this.getBeamCenter();
-      this.drawBeam(ctx, center.x, center.y, state.angle);
+      const center = this.getBeamCenter(state);
+      // Horizontal guide rail for movable pivot carriage
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(CONFIG.CARRIAGE_MIN_X, center.y);
+      ctx.lineTo(CONFIG.CARRIAGE_MAX_X, center.y);
+      ctx.stroke();
+
+      this.drawBeam(ctx, center.x, center.y, state.angle, state.selectedNode, state.pulseWave);
 
       // Orbs
       for (let i = 0; i < state.orbs.length; i++) {
