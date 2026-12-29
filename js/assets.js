@@ -160,6 +160,14 @@
     playBounce(muted) {
       this.playTone(muted, 240 + Math.random() * 60, 0.06, 'sine', 0.03, -40);
     }
+
+    playOverheatAlarm(muted) {
+      this.playTone(muted, 780, 0.14, 'square', 0.045, -180);
+    }
+
+    playMechanicalTick(muted) {
+      this.playTone(muted, 160, 0.04, 'triangle', 0.025, -40);
+    }
   }
 
   Filament.AssetManager = AssetManager;

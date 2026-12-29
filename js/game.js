@@ -170,6 +170,10 @@
     }
 
     emitParticles(x, y, color, count = 16, speed = 220) {
+      // Cap particle pool to prevent unbounded memory growth
+      if (this.state.particles.length > 140) {
+        this.state.particles.splice(0, this.state.particles.length - 120);
+      }
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
         const sp = (0.3 + Math.random() * 0.7) * speed;
@@ -187,6 +191,7 @@
     }
 
     addPopup(x, y, text, color) {
+      if (this.state.popups.length > 18) this.state.popups.shift();
       this.state.popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
     }
 
