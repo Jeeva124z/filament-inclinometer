@@ -27,7 +27,13 @@
     tiltRightBtn: document.getElementById('tiltRightBtn'),
     startOverlay: document.getElementById('startOverlay'),
     pauseOverlay: document.getElementById('pauseOverlay'),
+    victoryOverlay: document.getElementById('victoryOverlay'),
     gameOverOverlay: document.getElementById('gameOverOverlay'),
+    winRetryBtn: document.getElementById('winRetryBtn'),
+    winScore: document.getElementById('winScore'),
+    winBest: document.getElementById('winBest'),
+    winSorted: document.getElementById('winSorted'),
+    winCombo: document.getElementById('winCombo'),
     startBtn: document.getElementById('startBtn'),
     resumeBtn: document.getElementById('resumeBtn'),
     restartFromPauseBtn: document.getElementById('restartFromPauseBtn'),
@@ -65,6 +71,7 @@
       this.state.mode = mode;
       dom.startOverlay.classList.toggle('hidden', mode !== 'title');
       dom.pauseOverlay.classList.toggle('hidden', mode !== 'paused');
+      if (dom.victoryOverlay) dom.victoryOverlay.classList.toggle('hidden', mode !== 'victory');
       dom.gameOverOverlay.classList.toggle('hidden', mode !== 'gameover');
       dom.hud.classList.toggle('hidden', mode === 'title');
       dom.touchControls.classList.toggle('hidden', mode !== 'playing');
@@ -243,6 +250,18 @@
           if (levelDone) {
             if (s.chutes.level === 1 && !s.calibratedOnce) {
               this.addPopup(CONFIG.STAGE_W * 0.5, 195, 'CALIBRATE (C) TO UNLOCK LVL 2!', '#fde047');
+            } else if (s.chutes.level >= 3 && !s.overheated) {
+              s.score += 1000;
+              if (s.score > s.best) {
+                s.best = s.score;
+                State.saveBestScore(s.best);
+              }
+              if (dom.winScore) dom.winScore.textContent = String(s.score);
+              if (dom.winBest) dom.winBest.textContent = String(s.best);
+              if (dom.winSorted) dom.winSorted.textContent = String(s.sorted);
+              if (dom.winCombo) dom.winCombo.textContent = `x${s.maxCombo}`;
+              this.updateHud();
+              this.setMode('victory');
             } else {
               const nextLevel = s.chutes.level + 1;
               s.score += 500;
@@ -745,6 +764,7 @@
 
       dom.startBtn.addEventListener('click', () => this.startGame());
       dom.retryBtn.addEventListener('click', () => this.startGame());
+      if (dom.winRetryBtn) dom.winRetryBtn.addEventListener('click', () => this.startGame());
       dom.resumeBtn.addEventListener('click', () => this.togglePause());
       dom.restartFromPauseBtn.addEventListener('click', () => this.startGame());
       dom.pauseBtn.addEventListener('click', () => this.togglePause());
