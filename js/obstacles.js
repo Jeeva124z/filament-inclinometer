@@ -33,10 +33,10 @@
       ];
     }
     return [
-      createObstacle('gate', { s: -90, amplitude: 95, speed: 1.65, cooldown: 2.4, active: 3.0 }),
-      createObstacle('surge', { s: 150, radius: 28, cooldown: 2.6, active: 2.6, phase: 0.7 }),
-      createObstacle('valve', { s: 0, radius: 22, cooldown: 3.0, active: 2.0, phase: 2.1 }),
-      createObstacle('collapse', { s: -165, radius: 26, cooldown: 4.2, warn: 1.5, active: 2.2, phase: 0.4 }),
+      createObstacle('gate', { s: -90, amplitude: 105, speed: 1.95, cooldown: 1.9, warn: 1.0, active: 2.8 }),
+      createObstacle('surge', { s: 150, radius: 28, cooldown: 2.1, warn: 0.95, active: 2.5, phase: 0.7 }),
+      createObstacle('valve', { s: 0, radius: 22, cooldown: 2.4, warn: 0.95, active: 1.9, phase: 2.1 }),
+      createObstacle('collapse', { s: -165, radius: 26, cooldown: 3.4, warn: 1.1, active: 2.0, phase: 0.4 }),
     ];
   }
 

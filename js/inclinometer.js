@@ -38,7 +38,10 @@
     const momentumPenalty = Math.min(0.35, Math.abs(state.angularMomentum) * 0.14);
     const rawStability = 1 - (anglePenalty * 0.5 + torquePenalty * 0.38 + momentumPenalty);
     state.stability = Math.max(0, Math.min(1, rawStability));
-    state.tipping = state.stability < 0.35;
+    // Progressive balance tolerance & tipping grace window across sectors
+    const tipThreshold = state.envIndex === 0 ? 0.35 : state.envIndex === 1 ? 0.4 : 0.45;
+    state.tipGraceLimit = state.envIndex === 0 ? 1.6 : state.envIndex === 1 ? 1.35 : 1.1;
+    state.tipping = state.stability < tipThreshold;
 
     // Tipping threshold accumulator (grace period before overload recovery)
     if (state.tipping && state.mode === 'playing') {

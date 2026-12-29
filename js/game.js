@@ -350,6 +350,7 @@
       s.shake = Math.max(0, s.shake - dt * 28);
       s.pulseCooldown = Math.max(0, s.pulseCooldown - dt);
       s.pulseWave = Math.max(0, s.pulseWave - dt * 2.4);
+      s.recoverCooldown = Math.max(0, (s.recoverCooldown || 0) - dt);
       if (Filament.Chutes) Filament.Chutes.update(s, dt);
 
       // Auto-progress vacuum-tube environment with sorted count
@@ -643,10 +644,15 @@
           if (Filament.Inclinometer) Filament.Inclinometer.calibrate(s);
           this.assets.playTone(s.muted, 660, 0.14, 'sine', 0.06, 140);
         } else if (e.key === 'r' || e.key === 'R') {
-          s.anodeTemp = Math.max(240, s.anodeTemp - 75);
-          if (Filament.Inclinometer) Filament.Inclinometer.recover(s);
-          if (Filament.Obstacles) Filament.Obstacles.suppressAll(s.obstacles, 1.8);
-          this.assets.playTone(s.muted, 520, 0.14, 'triangle', 0.06, -90);
+          if ((s.recoverCooldown || 0) > 0) {
+            this.addPopup(CONFIG.STAGE_W * 0.5, 495, `RECOVERY ${s.recoverCooldown.toFixed(1)}s`, '#fbbf24');
+          } else {
+            s.recoverCooldown = 4.5;
+            s.anodeTemp = Math.max(240, s.anodeTemp - 75);
+            if (Filament.Inclinometer) Filament.Inclinometer.recover(s);
+            if (Filament.Obstacles) Filament.Obstacles.suppressAll(s.obstacles, 1.8);
+            this.assets.playTone(s.muted, 520, 0.14, 'triangle', 0.06, -90);
+          }
         } else if (e.key === 'z' || e.key === 'Z') {
           if (Filament.Chutes && s.chutes) {
             const mode = Filament.Chutes.cycleRoute(s);
