@@ -100,6 +100,9 @@
       calFlash: 0,
       plumbAngle: 0,
       plumbVel: 0,
+      // Real-time glass anode thermal system
+      anodeTemp: 280,
+      overheated: false,
       // Output chutes & balanced delivery state
       chutes: Filament.Chutes ? Filament.Chutes.createChutes(1) : null,
       obstacles: Filament.Obstacles ? Filament.Obstacles.createWaveForEnv(0) : [],

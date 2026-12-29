@@ -107,11 +107,12 @@
       const secs = String(totalSec % 60).padStart(2, '0');
       if (dom.timerVal) dom.timerVal.textContent = `${mins}:${secs}`;
 
-      // Stability, anode temperature, load & throughput
+      // Stability, simulated anode temperature, load & throughput
       if (dom.stabVal) dom.stabVal.textContent = `${Math.round(s.stability * 100)}%`;
       if (dom.tempVal) {
-        const temp = Math.round(280 + s.envIndex * 95 + s.orbs.length * 14 + (s.tipping ? 65 : 0));
+        const temp = Math.round(s.anodeTemp || 280);
         dom.tempVal.textContent = `${temp}°C`;
+        dom.tempVal.style.color = temp >= 520 ? '#fb7185' : temp >= 440 ? '#fbbf24' : '';
       }
       if (dom.loadVal) dom.loadVal.textContent = `${s.orbs.length}/${CONFIG.MAX_ORBS}`;
       if (dom.rateVal && Filament.Chutes && s.chutes) {
@@ -402,6 +403,19 @@
         }
       }
 
+      // Real-time glass anode thermal simulation & overheat damage
+      const targetTemp = 280 + s.envIndex * 85 + s.orbs.length * 26 + (s.tipping ? 95 : 0);
+      const heatRate = targetTemp > s.anodeTemp ? 0.55 : 0.9;
+      s.anodeTemp = Math.max(240, Math.min(700, s.anodeTemp + (targetTemp - s.anodeTemp) * heatRate * dt));
+      s.overheated = s.anodeTemp >= 520;
+      if (s.mode === 'playing' && s.anodeTemp >= 640) {
+        const c = this.renderer.getBeamCenter(s);
+        s.anodeTemp = 440;
+        if (Filament.Inclinometer) Filament.Inclinometer.recover(s);
+        if (Filament.Obstacles) Filament.Obstacles.suppressAll(s.obstacles, 2.0);
+        this.loseLife(c.x, c.y - 45, 'THERMAL SHUTDOWN');
+      }
+
       // Tilt dynamics
       const input = (s.keys.right ? 1 : 0) - (s.keys.left ? 1 : 0);
       if (input !== 0) {
@@ -619,9 +633,11 @@
           s.selectedNode = 1;
         } else if (e.key === 'c' || e.key === 'C') {
           s.calibratedOnce = true;
+          s.anodeTemp = Math.max(240, s.anodeTemp - 35);
           if (Filament.Inclinometer) Filament.Inclinometer.calibrate(s);
           this.assets.playTone(s.muted, 660, 0.14, 'sine', 0.06, 140);
         } else if (e.key === 'r' || e.key === 'R') {
+          s.anodeTemp = Math.max(240, s.anodeTemp - 75);
           if (Filament.Inclinometer) Filament.Inclinometer.recover(s);
           if (Filament.Obstacles) Filament.Obstacles.suppressAll(s.obstacles, 1.8);
           this.assets.playTone(s.muted, 520, 0.14, 'triangle', 0.06, -90);
