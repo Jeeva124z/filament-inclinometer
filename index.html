@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FILAMENT — Inclinometer Arcade</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Filament Inclinometer 2D Game"></canvas>
+
+    <!-- Minimal top HUD (visible during gameplay) -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <div class="stat">
+          <span class="label">SCORE</span>
+          <span id="scoreVal" class="value">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">BEST</span>
+          <span id="bestVal" class="value muted">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">COMBO</span>
+          <span id="comboVal" class="value accent">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-group center">
+        <div class="stat angle-pill">
+          <span class="label">TILT</span>
+          <span id="angleVal" class="value mono">0.0°</span>
+        </div>
+      </div>
+
+      <div class="hud-group right">
+        <div class="lives" id="livesWrap" aria-label="Lives">
+          <span class="life-dot active"></span>
+          <span class="life-dot active"></span>
+          <span class="life-dot active"></span>
+        </div>
+        <button id="muteBtn" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+        <button id="pauseBtn" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Mobile / Pointer quick tilt controls -->
+    <div id="touchControls" class="touch-controls hidden">
+      <button id="tiltLeftBtn" class="tilt-btn cyan" aria-label="Tilt Left">◀</button>
+      <button id="tiltRightBtn" class="tilt-btn amber" aria-label="Tilt Right">▶</button>
+    </div>
+
+    <!-- Start Overlay -->
+    <section id="startOverlay" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">PRECISION 2D INCLINOMETER</div>
+        <h1>FILAMENT</h1>
+        <p class="subtitle">
+          Tilt the beam to route glowing orbs to their matching coils before their charge fades.
+        </p>
+
+        <div class="legend">
+          <div class="legend-item">
+            <span class="orb-swatch cyan"></span>
+            <span>Cyan → <strong>Left Coil</strong></span>
+          </div>
+          <div class="legend-item">
+            <span class="orb-swatch amber"></span>
+            <span>Amber → <strong>Right Coil</strong></span>
+          </div>
+          <div class="legend-item">
+            <span class="orb-swatch gold"></span>
+            <span>Gold → <strong>Either (+1 Life)</strong></span>
+          </div>
+        </div>
+
+        <button id="startBtn" class="primary-btn">PLAY</button>
+
+        <div class="controls-hint">
+          <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> &nbsp;·&nbsp; Drag / Touch &nbsp;·&nbsp; <kbd>P</kbd> Pause
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseOverlay" class="overlay hidden">
+      <div class="panel compact">
+        <div class="eyebrow">SYSTEM HOLD</div>
+        <h2>PAUSED</h2>
+        <div class="btn-row">
+          <button id="resumeBtn" class="primary-btn">RESUME</button>
+          <button id="restartFromPauseBtn" class="secondary-btn">RESTART</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameOverOverlay" class="overlay hidden">
+      <div class="panel compact">
+        <div class="eyebrow">CALIBRATION LOST</div>
+        <h2>GAME OVER</h2>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <span class="label">SCORE</span>
+            <span id="finalScore" class="value">0</span>
+          </div>
+          <div class="summary-box">
+            <span class="label">BEST</span>
+            <span id="finalBest" class="value accent">0</span>
+          </div>
+          <div class="summary-box">
+            <span class="label">SORTED</span>
+            <span id="finalSorted" class="value">0</span>
+          </div>
+          <div class="summary-box">
+            <span class="label">MAX COMBO</span>
+            <span id="finalCombo" class="value">x1</span>
+          </div>
+        </div>
+        <button id="retryBtn" class="primary-btn">PLAY AGAIN</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
