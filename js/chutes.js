@@ -18,9 +18,9 @@
   }
 
   function resetForLevel(state, level) {
-    // Level 1: balanced 50:50 (3:3). Level 2: 60:40 split (6:4). Level 3+: escalating
-    const leftCap = level === 2 ? 6 : 2 + Math.min(6, level);
-    const rightCap = level === 2 ? 4 : 2 + Math.min(6, level);
+    // Level 1: 6 (3:3), Level 2: 10 (6:4 = 60:40), Level 3: 14 (7:7)
+    const leftCap = level === 2 ? 6 : level === 3 ? 7 : 2 + Math.min(6, level);
+    const rightCap = level === 2 ? 4 : level === 3 ? 7 : 2 + Math.min(6, level);
     state.chutes.level = level;
     state.chutes.left.delivered = 0;
     state.chutes.left.capacity = leftCap;
