@@ -366,10 +366,24 @@
       drawGlassAnode(ctx, 790, 280, 30, 130, t + 1.6, env.warm, env.accent, 2);
       drawGlassAnode(ctx, 895, 250, 38, 170, t + 2.4, env.accent, env.warm, 2);
 
-      drawConveyor(ctx, 60, 145, 280, t, env.conveyorSpeed, env.warm, true);
-      drawConveyor(ctx, 660, 145, 280, t, -env.conveyorSpeed, env.warm, true);
-      drawConveyor(ctx, 60, 525, 320, t, -env.conveyorSpeed * 1.1, env.accent, true);
-      drawConveyor(ctx, 620, 525, 320, t, env.conveyorSpeed * 1.1, env.accent, true);
+      // Synchronized reversing conveyor belts & moving flank platforms
+      const revDir = Math.sin(t * 0.78) >= 0 ? 1 : -1;
+      const syncSpeed = env.conveyorSpeed * revDir;
+      const platY = Math.sin(t * 1.56) * 24;
+
+      drawConveyor(ctx, 60, 145, 280, t, syncSpeed, env.warm, true);
+      drawConveyor(ctx, 660, 145, 280, t, -syncSpeed, env.warm, true);
+      drawConveyor(ctx, 60, 525, 320, t, -syncSpeed * 1.1, env.accent, true);
+      drawConveyor(ctx, 620, 525, 320, t, syncSpeed * 1.1, env.accent, true);
+
+      // Moving synchronized platforms
+      ctx.fillStyle = 'rgba(180, 83, 9, 0.72)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(118, 360 + platY, 74, 12);
+      ctx.strokeRect(118, 360 + platY, 74, 12);
+      ctx.fillRect(808, 360 - platY, 74, 12);
+      ctx.strokeRect(808, 360 - platY, 74, 12);
 
       // Reciprocating pistons
       const pOff = Math.sin(t * 3.4) * 18;

@@ -478,11 +478,12 @@
             continue;
           }
         } else {
-          // Angle-dependent slope acceleration & normal-force friction
+          // Angle-dependent slope acceleration, normal-force friction & synchronized belt reversal in Sector 02+
           const slopeAccel = CONFIG.GRAVITY * 0.78 * Math.sin(s.angle);
+          const beltDrift = s.envIndex >= 1 ? (Math.sin(s.envTime * 0.78) >= 0 ? 1 : -1) * (18 + s.envIndex * 8) : 0;
           const normalFactor = Math.max(0.35, Math.cos(s.angle));
           const friction = Math.pow(0.54 + (1 - normalFactor) * 0.36, dt);
-          orb.v += slopeAccel * dt;
+          orb.v += (slopeAccel + beltDrift) * dt;
           orb.v *= friction;
           orb.v = Math.max(-520, Math.min(520, orb.v));
           orb.s += orb.v * dt;
