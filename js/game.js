@@ -167,6 +167,19 @@
         return;
       }
 
+      // Output chute capacity & local routing validation
+      if (Filament.Chutes && s.chutes) {
+        const check = Filament.Chutes.canAccept(s, side);
+        if (!check.ok) {
+          orb.s = side * (CONFIG.BEAM_HALF - 34);
+          orb.v = -side * Math.max(170, Math.abs(orb.v) * 0.72);
+          s.orbs.push(orb);
+          this.addPopup(ex, ey - 26, check.reason, '#fbbf24');
+          this.assets.playBounce(s.muted);
+          return;
+        }
+      }
+
       const correct =
         orb.type === 'gold' ||
         (orb.type === 'cyan' && side === -1) ||
@@ -190,6 +203,16 @@
         this.addPopup(ex, ey - 26, `+${pts}`, color);
         s.shake = Math.min(8, s.shake + (orb.type === 'gold' ? 5 : 2.5));
         this.assets.playCatch(s.muted, orb.type === 'gold', s.combo);
+
+        if (Filament.Chutes && s.chutes) {
+          const levelDone = Filament.Chutes.recordDelivery(s, side);
+          if (levelDone) {
+            const nextLevel = s.chutes.level + 1;
+            s.score += 500;
+            Filament.Chutes.resetForLevel(s, nextLevel);
+            this.addPopup(CONFIG.STAGE_W * 0.5, 195, `LEVEL ${nextLevel} · CHUTES RESET (+500)`, '#4ade80');
+          }
+        }
       } else {
         this.loseLife(ex, ey, 'WRONG COIL');
       }
@@ -534,6 +557,11 @@
         } else if (e.key === 'r' || e.key === 'R') {
           if (Filament.Inclinometer) Filament.Inclinometer.recover(s);
           this.assets.playTone(s.muted, 520, 0.14, 'triangle', 0.06, -90);
+        } else if (e.key === 'z' || e.key === 'Z') {
+          if (Filament.Chutes && s.chutes) {
+            const mode = Filament.Chutes.cycleRoute(s);
+            this.addPopup(CONFIG.STAGE_W * 0.5, 515, `ROUTE: ${mode}`, '#fde047');
+          }
         } else if (e.key === ' ') {
           e.preventDefault();
           this.triggerLoadPulse();

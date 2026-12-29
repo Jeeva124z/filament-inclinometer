@@ -98,6 +98,8 @@
       calFlash: 0,
       plumbAngle: 0,
       plumbVel: 0,
+      // Output chutes & balanced delivery state
+      chutes: Filament.Chutes ? Filament.Chutes.createChutes(1) : null,
     };
   }
 
@@ -123,6 +125,9 @@
     state.popups.length = 0;
     if (!state.envManualLock) {
       state.envIndex = 0;
+    }
+    if (Filament.Chutes && state.chutes) {
+      state.chutes = Filament.Chutes.createChutes(1);
     }
   }
 

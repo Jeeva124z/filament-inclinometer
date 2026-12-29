@@ -1,0 +1,127 @@
+(function (global) {
+  'use strict';
+
+  const Filament = (global.Filament = global.Filament || {});
+  const { CONFIG } = Filament;
+
+  function createChutes(level = 1) {
+    const cap = 2 + Math.min(6, level);
+    return {
+      level,
+      routeMode: 'AUTO', // 'AUTO' | 'LEFT' | 'RIGHT'
+      left: { delivered: 0, capacity: cap, color: '#38bdf8', label: 'CHUTE-L' },
+      right: { delivered: 0, capacity: cap, color: '#fbbf24', label: 'CHUTE-R' },
+      history: [], // timestamps (seconds) for rolling throughput
+    };
+  }
+
+  function resetForLevel(state, level) {
+    const cap = 2 + Math.min(6, level);
+    state.chutes.level = level;
+    state.chutes.left.delivered = 0;
+    state.chutes.left.capacity = cap;
+    state.chutes.right.delivered = 0;
+    state.chutes.right.capacity = cap;
+  }
+
+  function cycleRoute(state) {
+    const order = ['AUTO', 'LEFT', 'RIGHT'];
+    const idx = order.indexOf(state.chutes.routeMode);
+    state.chutes.routeMode = order[(idx + 1) % order.length];
+    return state.chutes.routeMode;
+  }
+
+  function canAccept(state, side) {
+    const chute = side === -1 ? state.chutes.left : state.chutes.right;
+    if (chute.delivered >= chute.capacity) {
+      return { ok: false, reason: 'CHUTE FULL' };
+    }
+    if (state.chutes.routeMode === 'LEFT' && side === 1) {
+      return { ok: false, reason: 'ROUTED LEFT' };
+    }
+    if (state.chutes.routeMode === 'RIGHT' && side === -1) {
+      return { ok: false, reason: 'ROUTED RIGHT' };
+    }
+    return { ok: true, reason: '' };
+  }
+
+  function recordDelivery(state, side) {
+    const chute = side === -1 ? state.chutes.left : state.chutes.right;
+    chute.delivered = Math.min(chute.capacity, chute.delivered + 1);
+    state.chutes.history.push(state.elapsed);
+    // Keep last 30s for throughput readout
+    const cutoff = state.elapsed - 30;
+    while (state.chutes.history.length && state.chutes.history[0] < cutoff) {
+      state.chutes.history.shift();
+    }
+    const complete =
+      state.chutes.left.delivered >= state.chutes.left.capacity &&
+      state.chutes.right.delivered >= state.chutes.right.capacity;
+    return complete;
+  }
+
+  function getThroughput(state) {
+    const windowSec = Math.max(5, Math.min(30, state.elapsed || 5));
+    return Math.round((state.chutes.history.length / windowSec) * 60);
+  }
+
+  function drawChutePanel(ctx, x, y, chute, isRouted) {
+    const w = 112;
+    const h = 44;
+    const ratio = chute.capacity > 0 ? chute.delivered / chute.capacity : 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.84)';
+    ctx.strokeStyle = isRouted ? '#fde047' : chute.delivered >= chute.capacity ? '#4ade80' : chute.color;
+    ctx.lineWidth = isRouted ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = chute.color;
+    ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(chute.label, -w / 2 + 8, -7);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${chute.delivered}/${chute.capacity}`, w / 2 - 8, -7);
+
+    // Capacity fill bar
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
+    ctx.fillRect(-w / 2 + 8, 5, w - 16, 7);
+    ctx.fillStyle = chute.delivered >= chute.capacity ? '#4ade80' : chute.color;
+    ctx.fillRect(-w / 2 + 8, 5, (w - 16) * ratio, 7);
+
+    ctx.restore();
+  }
+
+  function draw(ctx, state) {
+    const c = state.chutes;
+    const y = 556;
+    drawChutePanel(ctx, 180, y, c.left, c.routeMode === 'LEFT');
+    drawChutePanel(ctx, 820, y, c.right, c.routeMode === 'RIGHT');
+
+    // Level, route mode & throughput readout above center stability bar
+    ctx.save();
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    const rpm = getThroughput(state);
+    ctx.fillText(`LVL ${c.level} · ROUTE: ${c.routeMode} (Z) · ${rpm}/MIN`, CONFIG.STAGE_W * 0.5, 594);
+    ctx.restore();
+  }
+
+  Filament.Chutes = {
+    createChutes,
+    resetForLevel,
+    cycleRoute,
+    canAccept,
+    recordDelivery,
+    getThroughput,
+    draw,
+  };
+})(window);

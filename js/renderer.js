@@ -226,6 +226,11 @@
         Filament.Inclinometer.drawArray(ctx, state);
       }
 
+      // Interactive output chutes with capacity & throughput tracking
+      if (Filament.Chutes && state.chutes) {
+        Filament.Chutes.draw(ctx, state);
+      }
+
       // Cached static gauge + emitter layer
       ctx.drawImage(this.arcLayer, 0, 0);
 
